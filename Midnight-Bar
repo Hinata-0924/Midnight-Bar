@@ -1,0 +1,2294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>深夜吧台：微醺物語</title>
+  <style>
+    :root {
+      --bg-app: #12100e;
+      --bar-top: #0d2226;
+      --bar-mid: #163036;
+      --wood-dark: #22150e;
+      --wood-light: #3d2618;
+      --brass: #d9aa52;
+      --brass-light: #f6d88e;
+      --cream: #f7f0de;
+      --paper: #f3e8d0;
+      --ink: #241911;
+      --danger: #e04a3d;
+      --ok: #5cd68d;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #070605;
+      color: var(--cream);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    }
+
+    /* Strict hide rule so inactive overlays/phases never overlap */
+    .hidden {
+      display: none !important;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-app);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Bar Themes */
+    #app.theme-rain {
+      --bar-top: #0d2226;
+      --bar-mid: #18363d;
+      --wood-dark: #22150e;
+      --wood-light: #3b2416;
+    }
+    #app.theme-amber {
+      --bar-top: #261409;
+      --bar-mid: #47250e;
+      --wood-dark: #1f1108;
+      --wood-light: #4a2a12;
+    }
+    #app.theme-emerald {
+      --bar-top: #082118;
+      --bar-mid: #113d2d;
+      --wood-dark: #121c17;
+      --wood-light: #1e3b2e;
+    }
+
+    /* Screen Shake for Rage Splash */
+    @keyframes shakeScreen {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 4px); }
+      40% { transform: translate(8px, -4px); }
+      60% { transform: translate(-6px, -2px); }
+      80% { transform: translate(6px, 2px); }
+    }
+    .shake-screen {
+      animation: shakeScreen 0.4s ease-in-out;
+    }
+
+    /* Top Bar */
+    .top-bar {
+      flex: 0 0 42px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 4px;
+      padding: 0 6px;
+      background: #140f0c;
+      border-bottom: 1px solid rgba(217, 170, 82, 0.35);
+      z-index: 20;
+      overflow: hidden;
+    }
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: nowrap;
+      gap: 4px;
+      min-width: 0;
+    }
+    .hud-pill {
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 3px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(217, 170, 82, 0.25);
+      color: var(--cream);
+    }
+    .hud-pill strong {
+      color: var(--brass-light);
+    }
+    .rage-wrap {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 9px;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 3px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(217, 170, 82, 0.25);
+    }
+    .rage-wrap.rage-hot {
+      border-color: var(--danger);
+      background: rgba(224, 74, 61, 0.28);
+      box-shadow: 0 0 8px rgba(224, 74, 61, 0.65);
+    }
+    .rage-track {
+      width: 28px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .rage-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f3c65e, #e87a2e, #e04a3d);
+      transition: width 0.25s ease;
+    }
+    .top-btn {
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 4px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 170, 82, 0.45);
+      background: rgba(217, 170, 82, 0.16);
+      color: var(--brass-light);
+      cursor: pointer;
+    }
+    .top-btn.danger {
+      border-color: rgba(224, 74, 61, 0.65);
+      background: rgba(224, 74, 61, 0.2);
+      color: #ffd1cc;
+    }
+
+    /* Upper Bar Scene */
+    .bar-scene {
+      position: relative;
+      flex: 0 0 32%;
+      min-height: 170px;
+      background: linear-gradient(180deg, var(--bar-top) 0%, var(--bar-mid) 78%, var(--wood-dark) 100%);
+      overflow: hidden;
+      border-bottom: 3px solid var(--brass);
+    }
+    .rain-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    @keyframes rainFall {
+      0% { transform: translateY(-20px); opacity: 0.25; }
+      100% { transform: translateY(200px); opacity: 0.7; }
+    }
+    .rain-drop {
+      animation: rainFall 1.1s linear infinite;
+    }
+    .lamps-row {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-around;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .lamp {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lamp-cord {
+      width: 1.5px;
+      height: 18px;
+      background: #140f0c;
+    }
+    .lamp-shade {
+      width: 30px;
+      height: 11px;
+      border-radius: 14px 14px 2px 2px;
+      background: #2b1d12;
+      border: 1px solid var(--brass);
+      box-shadow: 0 10px 26px 8px rgba(246, 216, 142, 0.28);
+    }
+
+    /* Guest walking in */
+    .guest-slot {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 118px;
+      height: 120px;
+      transform: translateX(320px);
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 4;
+    }
+    .guest-slot.entered {
+      transform: translateX(-50%);
+    }
+    @keyframes drunkSway {
+      0%, 100% { transform: rotate(-3.5deg); }
+      50% { transform: rotate(3.5deg); }
+    }
+    .guest-sway {
+      animation: drunkSway 2.2s ease-in-out infinite;
+      transform-origin: bottom center;
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: absolute;
+      top: 10px;
+      right: 8px;
+      max-width: 58%;
+      background: var(--cream);
+      color: var(--ink);
+      border: 2px solid var(--brass);
+      border-radius: 12px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.38;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+      z-index: 6;
+    }
+    .speech-bubble.trouble {
+      background: #fff1ee;
+      border-color: var(--danger);
+    }
+    .trouble-tag {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 800;
+      background: var(--danger);
+      color: #fff;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-bottom: 3px;
+    }
+
+    /* Inline Replies */
+    .reply-bar {
+      position: absolute;
+      bottom: 6px;
+      left: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      z-index: 8;
+    }
+    .reply-btn {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 4px 7px;
+      border-radius: 8px;
+      border: 1px solid rgba(247, 240, 222, 0.45);
+      background: rgba(15, 11, 9, 0.9);
+      color: var(--cream);
+      text-align: left;
+      cursor: pointer;
+    }
+
+    /* Pulsing Rage Splash Button */
+    @keyframes pulseRed {
+      0%, 100% { transform: translateX(-50%) scale(1); }
+      50% { transform: translateX(-50%) scale(1.06); }
+    }
+    .burst-btn {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2px solid #ffbdb7;
+      background: linear-gradient(135deg, #b91c1c, #f04838);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 0 18px rgba(240, 72, 56, 0.8);
+      animation: pulseRed 0.9s ease-in-out infinite;
+      cursor: pointer;
+      z-index: 15;
+    }
+
+    .splash-fx {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(224, 74, 61, 0.16);
+      pointer-events: none;
+      z-index: 18;
+    }
+
+    /* Lower Workspace */
+    .workspace {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 8px;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-dark) 100%);
+    }
+    .phase-view {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Phase 1: Pour */
+    .pour-top {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+      min-height: 150px;
+    }
+    .recipe-card {
+      flex: 1 1 56%;
+      background: linear-gradient(170deg, var(--paper), #e4d4b4);
+      color: var(--ink);
+      border-radius: 10px;
+      border: 1px solid #c4a678;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+    }
+    .rc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+    .rc-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      color: #1f140d;
+    }
+    .rc-sub {
+      font-size: 9.5px;
+      color: #6b523d;
+      margin: 2px 0 4px;
+      padding-bottom: 3px;
+      border-bottom: 1px dashed #b59a70;
+      display: flex;
+      justify-content: space-between;
+    }
+    .rc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1.5px 0;
+    }
+    .rc-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+    }
+    .rc-ml {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+    }
+    .rc-ml.ok { color: #197a3a; font-weight: 900; }
+    .rc-ml.over { color: #c4291f; font-weight: 900; }
+    .rc-mod {
+      margin-top: 3px;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(224, 74, 61, 0.14);
+      border: 1px solid rgba(224, 74, 61, 0.45);
+      color: #a61e16;
+      font-size: 9.5px;
+      font-weight: 800;
+    }
+    .rc-foot {
+      margin-top: 3px;
+      padding-top: 3px;
+      border-top: 1px dashed #b59a70;
+      font-size: 10px;
+      font-weight: 800;
+      color: #4a3525;
+    }
+
+    .pour-box {
+      flex: 0 0 42%;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(217, 170, 82, 0.38);
+      border-radius: 10px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pour-glass {
+      position: relative;
+      width: 66px;
+      height: 82px;
+      border-radius: 4px 4px 14px 14px;
+      border: 2px solid rgba(247, 240, 222, 0.72);
+      border-top-width: 1px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.4));
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+    }
+    .pour-stream {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 6px;
+      height: 76px;
+      border-radius: 0 0 4px 4px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .pour-liquid {
+      width: 100%;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      transition: height 0.06s linear, background 0.14s ease;
+    }
+    .live-ml {
+      font-family: ui-monospace, monospace;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--brass-light);
+    }
+    .pour-actions {
+      display: flex;
+      gap: 4px;
+      width: 100%;
+    }
+    .pour-actions button {
+      flex: 1;
+      padding: 5px 2px;
+      font-size: 9.5px;
+    }
+
+    /* 4x4 Bottle Shelf */
+    .bottle-shelf {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 5px;
+      min-height: 0;
+    }
+    .bottle-btn {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.44));
+      border: 1px solid rgba(217, 170, 82, 0.3);
+      border-radius: 9px;
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 2px;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .bottle-btn.pouring {
+      transform: scale(0.94);
+      border-color: var(--brass-light);
+      background: rgba(217, 170, 82, 0.24);
+    }
+    .bottle-name {
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.05;
+      white-space: nowrap;
+    }
+
+    /* Focus Phases: Method & Garnish & Inline Result */
+    .focus-panel {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      background: radial-gradient(circle at 50% 42%, rgba(217, 170, 82, 0.14), transparent 72%);
+      border: 1px solid rgba(217, 170, 82, 0.28);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stage-title {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--brass-light);
+    }
+    .method-area {
+      width: 220px;
+      height: 196px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: grab;
+    }
+    .progress-wrap {
+      width: 78%;
+      max-width: 280px;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(217, 170, 82, 0.48);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #d9aa52, #5cd68d);
+      transition: width 0.08s linear;
+    }
+
+    /* Garnish Stage */
+    .garnish-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--cream);
+      background: rgba(217, 170, 82, 0.2);
+      border: 1px solid rgba(217, 170, 82, 0.6);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .finished-wrap {
+      width: 170px;
+      height: 136px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .garnish-tray {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .garnish-btn {
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(217, 170, 82, 0.32);
+      border-radius: 10px;
+      padding: 6px 2px;
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .garnish-btn.selected {
+      border-color: var(--brass-light);
+      background: rgba(217, 170, 82, 0.26);
+      box-shadow: 0 0 10px rgba(246, 216, 142, 0.35);
+    }
+    .garnish-btn span {
+      font-size: 9.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Inline Evaluation Card */
+    .grade-badge {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: 3px solid var(--brass);
+      background: rgba(217, 170, 82, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      font-weight: 900;
+      color: var(--brass-light);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .grade-badge.easter {
+      border-color: #ffe28a;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 232, 150, 0.45), rgba(168, 108, 22, 0.48));
+      box-shadow: 0 0 24px rgba(246, 216, 142, 0.72);
+    }
+    .grade-badge.splash {
+      border-color: var(--danger);
+      background: rgba(224, 74, 61, 0.3);
+      box-shadow: 0 0 20px rgba(224, 74, 61, 0.45);
+    }
+    .easter-pill {
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffe594;
+      background: rgba(217, 170, 82, 0.25);
+      border: 1px solid #ffe28a;
+      border-radius: 999px;
+      padding: 3px 12px;
+    }
+    .tip-text {
+      font-size: 16px;
+      font-weight: 800;
+      color: #7ee3a0;
+    }
+    .tip-text.zero {
+      color: #f3c6bf;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, #c79134, #f7d687 55%, #b57c21);
+      color: #1c1209;
+      border: 1px solid #fae3a2;
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-size: 12.5px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--cream);
+      border: 1px solid rgba(247, 240, 222, 0.35);
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Overlays */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 7, 5, 0.92);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 340px;
+      background: linear-gradient(160deg, #2b1d15, #18100c);
+      border: 1.5px solid var(--brass);
+      border-radius: 20px;
+      padding: 24px 18px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .modal-card h1 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--brass-light);
+      letter-spacing: 0.08em;
+    }
+    .modal-card p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #e6dcc8;
+    }
+
+    /* Shop Overlay */
+    .shop-card {
+      width: 100%;
+      max-width: 390px;
+      max-height: 82dvh;
+      background: linear-gradient(160deg, #2b1d15, #140e0a);
+      border: 1.5px solid var(--brass);
+      border-radius: 20px;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+    }
+    .shop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(217, 170, 82, 0.3);
+      padding-bottom: 8px;
+    }
+    .shop-scroll {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .shop-sec-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--brass);
+      margin-bottom: 5px;
+    }
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    .shop-item {
+      background: rgba(0, 0, 0, 0.38);
+      border: 1px solid rgba(217, 170, 82, 0.28);
+      border-radius: 12px;
+      padding: 8px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      text-align: center;
+    }
+    .shop-item.equipped {
+      border-color: var(--brass-light);
+      background: rgba(217, 170, 82, 0.18);
+    }
+    .shop-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(255, 255, 255, 0.38);
+    }
+    .shop-item-btn {
+      width: 100%;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 4px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 170, 82, 0.45);
+      background: rgba(217, 170, 82, 0.15);
+      color: var(--brass-light);
+      cursor: pointer;
+    }
+    .shop-item-btn.buy {
+      background: linear-gradient(135deg, #c79134, #f7d687 55%, #b57c21);
+      color: #1c1209;
+      border-color: #fae3a2;
+    }
+    .shop-item-btn.equipped {
+      background: rgba(92, 214, 141, 0.22);
+      border-color: rgba(92, 214, 141, 0.65);
+      color: #8cf0ae;
+      cursor: default;
+    }
+    .shop-item-btn.locked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="theme-rain">
+
+    <!-- 1. TOP BAR -->
+    <header class="top-bar">
+      <div class="hud-left">
+        <div class="hud-pill">第 <strong id="guestCountEl">0</strong> 位客</div>
+        <div class="hud-pill">特殊 <strong id="specialCountEl">0</strong></div>
+        <div class="hud-pill"><strong id="tipsEl">$0</strong></div>
+        <div id="rageWrap" class="rage-wrap">
+          <span>怒氣</span>
+          <div class="rage-track"><div id="rageFill" class="rage-fill"></div></div>
+        </div>
+      </div>
+      <div class="hud-right">
+        <button id="shopBtn" class="top-btn">🛒 道具</button>
+        <button id="testTroubleBtn" class="top-btn danger">測試麻煩</button>
+        <button id="muteBtn" class="top-btn">🔊</button>
+      </div>
+    </header>
+
+    <!-- 2. UPPER BAR SCENE -->
+    <section class="bar-scene">
+      <svg class="rain-svg" viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice">
+        <circle cx="84" cy="120" r="22" fill="#e6b25c" opacity="0.14"/>
+        <circle cx="390" cy="108" r="26" fill="#f6d88e" opacity="0.12"/>
+        <g stroke="rgba(195,232,242,0.28)" stroke-width="1.2">
+          <line class="rain-drop" x1="50" y1="0" x2="38" y2="28" style="animation-delay:0s"/>
+          <line class="rain-drop" x1="120" y1="0" x2="108" y2="24" style="animation-delay:0.3s"/>
+          <line class="rain-drop" x1="205" y1="0" x2="193" y2="30" style="animation-delay:0.6s"/>
+          <line class="rain-drop" x1="295" y1="0" x2="283" y2="26" style="animation-delay:0.2s"/>
+          <line class="rain-drop" x1="365" y1="0" x2="353" y2="28" style="animation-delay:0.8s"/>
+          <line class="rain-drop" x1="440" y1="0" x2="428" y2="25" style="animation-delay:0.45s"/>
+        </g>
+        <rect x="0" y="0" width="480" height="200" fill="none" stroke="#22150e" stroke-width="10"/>
+        <line x1="160" y1="0" x2="160" y2="200" stroke="#22150e" stroke-width="5"/>
+        <line x1="320" y1="0" x2="320" y2="200" stroke="#22150e" stroke-width="5"/>
+      </svg>
+
+      <div class="lamps-row">
+        <div class="lamp"><div class="lamp-cord"></div><div class="lamp-shade"></div></div>
+        <div class="lamp"><div class="lamp-cord"></div><div class="lamp-shade"></div></div>
+        <div class="lamp"><div class="lamp-cord"></div><div class="lamp-shade"></div></div>
+      </div>
+
+      <button id="burstBtn" class="burst-btn hidden">🔥 爆氣：將調酒潑向客人！</button>
+      <div id="replyBar" class="reply-bar hidden"></div>
+      <div id="guestSlot" class="guest-slot"></div>
+      <div id="speechBubble" class="speech-bubble hidden"></div>
+      <div id="splashFx" class="splash-fx hidden"></div>
+    </section>
+
+    <!-- 3. LOWER WORKSPACE -->
+    <main class="workspace">
+
+      <!-- Phase 1: Pour -->
+      <section id="phasePour" class="phase-view">
+        <div class="pour-top">
+          <div class="recipe-card">
+            <div>
+              <div class="rc-head">
+                <span id="rcName" class="rc-title">—</span>
+                <button id="hintBtn" class="btn-ghost hidden" style="padding:2px 6px; font-size:9px; color:#241911; border-color:#b59a70;">提示</button>
+              </div>
+              <div class="rc-sub">
+                <span id="rcMethod">技法：—</span>
+                <span id="rcGlass">杯型：—</span>
+              </div>
+              <div id="rcList"></div>
+              <div id="rcMod" class="rc-mod hidden"></div>
+            </div>
+            <div class="rc-foot">
+              <span id="rcGarnish">裝飾：—</span>
+            </div>
+          </div>
+
+          <div class="pour-box">
+            <div class="pour-glass">
+              <div id="pourStream" class="pour-stream hidden"></div>
+              <div id="pourLiquid" class="pour-liquid" style="height:0%;"></div>
+            </div>
+            <div id="liveMl" class="live-ml">0 ml</div>
+            <div class="pour-actions">
+              <button id="resetPourBtn" class="btn-ghost">重倒</button>
+              <button id="toMethodBtn" class="btn-primary">完成倒酒 →</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="bottleShelf" class="bottle-shelf"></div>
+      </section>
+
+      <!-- Phase 2: Method (Shake / Stir / Build) -->
+      <section id="phaseMethod" class="phase-view hidden">
+        <div class="focus-panel">
+          <div id="methodTitle" class="stage-title">搖盪雪克杯</div>
+          <div id="freestyleMethodPick" class="hidden" style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn-ghost" data-fmethod="shake">搖盪 Shake</button>
+            <button type="button" class="btn-ghost" data-fmethod="stir">攪拌 Stir</button>
+            <button type="button" class="btn-ghost" data-fmethod="build">直調 Build</button>
+          </div>
+          <div id="methodArea" class="method-area">
+            <svg id="methodSvg" viewBox="0 0 160 150" width="190" height="175"></svg>
+          </div>
+          <div class="progress-wrap"><div id="methodFill" class="progress-fill"></div></div>
+          <div id="methodHint" class="live-ml">用手指上下拖曳搖動 0%</div>
+          <button id="toGarnishBtn" class="btn-primary hidden">完成，去裝飾 →</button>
+        </div>
+      </section>
+
+      <!-- Phase 3: Garnish -->
+      <section id="phaseGarnish" class="phase-view hidden">
+        <div class="focus-panel" style="justify-content:space-between;">
+          <div id="garnishBadge" class="garnish-badge">點單裝飾：—</div>
+          <div id="finishedWrap" class="finished-wrap"></div>
+          <div id="garnishTray" class="garnish-tray"></div>
+          <button id="serveBtn" class="btn-primary" style="width:84%; padding:10px;">端上雞尾酒 🍸</button>
+        </div>
+      </section>
+
+      <!-- Phase 4: Inline Evaluation Result -->
+      <section id="phaseResult" class="phase-view hidden">
+        <div class="focus-panel" style="justify-content:center; gap:12px;">
+          <div id="resultGrade" class="grade-badge">S</div>
+          <div id="resultEaster" class="easter-pill hidden">彩蛋</div>
+          <div id="resultTip" class="tip-text">小費 +$120</div>
+          <div id="resultSub" style="font-size:11.5px; color:#d8ccb8;">評價已顯示於上方客人對話框</div>
+          <button id="nextGuestBtn" class="btn-primary" style="width:80%; padding:11px; font-size:13.5px;">接待下一位客人 →</button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Start Overlay -->
+    <div id="startOverlay" class="screen-overlay">
+      <div class="modal-card">
+        <svg viewBox="0 0 64 64" width="54" height="54">
+          <path d="M16 14 H48 L32 34 Z" fill="rgba(217,170,82,0.28)" stroke="#f6d88e" stroke-width="2.5" stroke-linejoin="round"/>
+          <line x1="32" y1="34" x2="32" y2="52" stroke="#f6d88e" stroke-width="2.5"/>
+          <line x1="22" y1="52" x2="42" y2="52" stroke="#f6d88e" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="30" cy="24" r="3" fill="#e04a3d"/>
+        </svg>
+        <h1>深夜吧台：微醺物語</h1>
+        <p>
+          雨夜暖燈，16 款基酒與 12 款經典雞尾酒。<br/>
+          即時混色倒酒、搖盪／冰塊攪拌與手繪裝飾。<br/>
+          遇到麻煩客人……忍唔住就直接潑酒！
+        </p>
+        <button id="startBtn" class="btn-primary" style="width:76%; padding:11px; font-size:14px;">開始營業</button>
+      </div>
+    </div>
+
+    <!-- Shop Overlay -->
+    <div id="shopOverlay" class="screen-overlay hidden">
+      <div class="shop-card">
+        <div class="shop-head">
+          <span style="font-size:16px; font-weight:900; color:var(--brass-light);">🛒 調酒道具小舖</span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="shopBalanceEl" style="font-size:12px; font-weight:800; color:#7ee3a0;">$0</span>
+            <button id="closeShopBtn" class="top-btn">關閉</button>
+          </div>
+        </div>
+        <div id="shopContent" class="shop-scroll"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      'use strict';
+      try {
+        /* ==================== 1. DATA ==================== */
+        var INGREDIENTS = [
+          { id: 'whisky',         zh: '威士忌',   color: '#c87a28' },
+          { id: 'gin',            zh: '金酒',     color: '#e6f2f5' },
+          { id: 'vodka',          zh: '伏特加',   color: '#eef7fb' },
+          { id: 'rum',            zh: '朗姆酒',   color: '#f5e6c8' },
+          { id: 'tequila',        zh: '龍舌蘭',   color: '#f2e8a7' },
+          { id: 'dry_vermouth',   zh: '干苦艾',   color: '#e3e8b7' },
+          { id: 'sweet_vermouth', zh: '甜苦艾',   color: '#7a261f' },
+          { id: 'campari',        zh: '金巴利',   color: '#d92638' },
+          { id: 'cointreau',      zh: '君度',     color: '#f4f1ea' },
+          { id: 'lemon',          zh: '檸檬汁',   color: '#f7dc4f' },
+          { id: 'lime',           zh: '青檸汁',   color: '#a8d838' },
+          { id: 'syrup',          zh: '糖漿',     color: '#fff4d2' },
+          { id: 'soda',           zh: '蘇打水',   color: '#d9f2ff' },
+          { id: 'ginger_ale',     zh: '薑汁汽水', color: '#d99f3c' },
+          { id: 'tonic',          zh: '湯力水',   color: '#e6f7ff' },
+          { id: 'cranberry',      zh: '蔓越莓汁', color: '#c9184a' }
+        ];
+        var ING_MAP = {};
+        INGREDIENTS.forEach(function (item) { ING_MAP[item.id] = item; });
+
+        var GARNISHES = [
+          {
+            id: 'none', name: '無裝飾',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24"><circle cx="18" cy="18" r="11" fill="none" stroke="#c9b697" stroke-width="2" stroke-dasharray="4 3"/><line x1="11" y1="25" x2="25" y2="11" stroke="#c9b697" stroke-width="2" stroke-linecap="round"/></svg>'
+          },
+          {
+            id: 'lime_wedge', name: '青檸角',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24">' +
+                 '<path d="M4 25 A16 16 0 0 1 32 25 Z" fill="#1e6f33" stroke="#134a22" stroke-width="1.2"/>' +
+                 '<path d="M7 24 A13 13 0 0 1 29 24 Z" fill="#f3f6df"/>' +
+                 '<path d="M9.5 23 A10.5 10.5 0 0 1 26.5 23 Z" fill="#9cd948"/>' +
+                 '<g stroke="#f3f6df" stroke-width="1.4" stroke-linecap="round">' +
+                 '<line x1="18" y1="23" x2="18" y2="12.5"/>' +
+                 '<line x1="18" y1="23" x2="11.5" y2="16"/>' +
+                 '<line x1="18" y1="23" x2="24.5" y2="16"/>' +
+                 '</g></svg>'
+          },
+          {
+            id: 'orange_peel', name: '橙皮',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24"><path d="M6 22 Q14 8 30 14 Q24 27 6 22 Z" fill="#f28c28" stroke="#a6520e" stroke-width="1.2"/><path d="M10 20 Q16 12 26 15" fill="none" stroke="#ffd28a" stroke-width="1.4" stroke-linecap="round"/></svg>'
+          },
+          {
+            id: 'lemon_twist', name: '檸檬皮卷',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24"><path d="M10 28 C16 24, 10 18, 18 15 C26 12, 20 6, 26 5" fill="none" stroke="#f7dc4f" stroke-width="4.2" stroke-linecap="round"/><path d="M10 28 C16 24, 10 18, 18 15 C26 12, 20 6, 26 5" fill="none" stroke="#fff6b8" stroke-width="1.3" stroke-linecap="round"/></svg>'
+          },
+          {
+            id: 'cherry', name: '櫻桃',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24"><path d="M19 18 Q21 9 27 6" fill="none" stroke="#4f7a38" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="23" r="8" fill="#c9182b" stroke="#6e0a14" stroke-width="1.2"/><circle cx="14.5" cy="20" r="2.2" fill="#ff8fa3"/></svg>'
+          },
+          {
+            id: 'mint', name: '薄荷葉',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24"><path d="M18 30 V16" stroke="#2d7a44" stroke-width="2" stroke-linecap="round"/><path d="M18 22 Q8 20 7 12 Q16 10 18 20 Z" fill="#46b062" stroke="#1f5c31" stroke-width="1"/><path d="M18 20 Q28 19 29 11 Q20 9 18 18 Z" fill="#5cc978" stroke="#1f5c31" stroke-width="1"/></svg>'
+          },
+          {
+            id: 'salt_rim', name: '鹽口',
+            svg: '<svg viewBox="0 0 36 36" width="24" height="24"><path d="M8 14 H28 L25 28 H11 Z" fill="rgba(255,255,255,0.14)" stroke="#d9cbb0" stroke-width="1.5"/><line x1="7" y1="14" x2="29" y2="14" stroke="#ffffff" stroke-width="4.5" stroke-dasharray="2.5 2.5" stroke-linecap="round"/></svg>'
+          }
+        ];
+        var GARNISH_MAP = {};
+        GARNISHES.forEach(function (g) { GARNISH_MAP[g.id] = g; });
+
+        var COCKTAILS = [
+          { id: 'highball',      name: 'Highball',      method: 'build', glass: 'highball', garnish: 'none',        line: '「今晚簡單清爽，給我一杯 Highball，不用裝飾！」', hint: '威士忌配蘇打水，純飲無裝飾。', recipe: [{ id: 'whisky', ml: 45 }, { id: 'soda', ml: 120 }] },
+          { id: 'gin_tonic',     name: 'Gin & Tonic',   method: 'build', glass: 'highball', garnish: 'lime_wedge',  line: '「來杯冰涼微苦的 Gin & Tonic，配青檸角。」', hint: '金酒加湯力水。', recipe: [{ id: 'gin', ml: 45 }, { id: 'tonic', ml: 120 }] },
+          { id: 'moscow_mule',   name: 'Moscow Mule',   method: 'build', glass: 'highball', garnish: 'lime_wedge',  line: '「想喝帶薑辣清爽的 Moscow Mule！」', hint: '伏特加、青檸汁與薑汁汽水。', recipe: [{ id: 'vodka', ml: 45 }, { id: 'lime', ml: 15 }, { id: 'ginger_ale', ml: 120 }] },
+          { id: 'negroni',       name: 'Negroni',       method: 'stir',  glass: 'rocks',    garnish: 'orange_peel', line: '「來杯紅寶石色澤的 Negroni。」', hint: '金酒、甜苦艾與金巴利等比例。', recipe: [{ id: 'gin', ml: 30 }, { id: 'sweet_vermouth', ml: 30 }, { id: 'campari', ml: 30 }] },
+          { id: 'old_fashioned', name: 'Old Fashioned', method: 'stir',  glass: 'rocks',    garnish: 'orange_peel', line: '「一杯經典厚實的 Old Fashioned。」', hint: '威士忌搭糖漿，橙皮香氣。', recipe: [{ id: 'whisky', ml: 60 }, { id: 'syrup', ml: 10 }] },
+          { id: 'dry_martini',   name: 'Dry Martini',   method: 'stir',  glass: 'martini',  garnish: 'lemon_twist', line: '「幫我調一杯俐落經典的 Dry Martini。」', hint: '金酒搭一點干苦艾，檸檬皮卷。', recipe: [{ id: 'gin', ml: 60 }, { id: 'dry_vermouth', ml: 15 }] },
+          { id: 'manhattan',     name: 'Manhattan',     method: 'stir',  glass: 'coupe',    garnish: 'cherry',      line: '「今晚想喝優雅沉穩的 Manhattan。」', hint: '威士忌配甜苦艾，放顆櫻桃。', recipe: [{ id: 'whisky', ml: 50 }, { id: 'sweet_vermouth', ml: 20 }] },
+          { id: 'whisky_sour',   name: 'Whisky Sour',   method: 'shake', glass: 'coupe',    garnish: 'cherry',      line: '「來一杯酸甜平衡的 Whisky Sour。」', hint: '威士忌、檸檬汁與糖漿。', recipe: [{ id: 'whisky', ml: 45 }, { id: 'lemon', ml: 25 }, { id: 'syrup', ml: 15 }] },
+          { id: 'margarita',     name: 'Margarita',     method: 'shake', glass: 'coupe',    garnish: 'salt_rim',    line: '「想喝龍舌蘭基底、鹽口杯的 Margarita！」', hint: '龍舌蘭、君度與青檸，鹽口杯。', recipe: [{ id: 'tequila', ml: 45 }, { id: 'cointreau', ml: 20 }, { id: 'lime', ml: 20 }] },
+          { id: 'daiquiri',      name: 'Daiquiri',      method: 'shake', glass: 'coupe',    garnish: 'lime_wedge',  line: '「給我一杯冰涼酸甜的 Daiquiri！」', hint: '朗姆酒、青檸汁與糖漿。', recipe: [{ id: 'rum', ml: 50 }, { id: 'lime', ml: 25 }, { id: 'syrup', ml: 15 }] },
+          { id: 'cosmopolitan',  name: 'Cosmopolitan',  method: 'shake', glass: 'martini',  garnish: 'orange_peel', line: '「來杯粉紅俐落的 Cosmopolitan。」', hint: '伏特加、君度、青檸與蔓越莓汁。', recipe: [{ id: 'vodka', ml: 40 }, { id: 'cointreau', ml: 20 }, { id: 'lime', ml: 15 }, { id: 'cranberry', ml: 30 }] },
+          { id: 'mojito',        name: 'Mojito',        method: 'build', glass: 'highball', garnish: 'mint',        line: '「給我一杯滿滿薄荷的 Mojito！」', hint: '朗姆酒、青檸、糖漿與蘇打水。', recipe: [{ id: 'rum', ml: 45 }, { id: 'lime', ml: 20 }, { id: 'syrup', ml: 15 }, { id: 'soda', ml: 90 }] }
+        ];
+
+        var METHOD_LABEL = { shake: '搖盪 Shake', stir: '攪拌 Stir', build: '直調 Build' };
+        var GLASS_LABEL = { highball: '高球杯', rocks: '古典杯', martini: '馬丁尼杯', coupe: '碟型杯' };
+        var BASE_SPIRITS = ['whisky', 'gin', 'vodka', 'rum', 'tequila'];
+        var CARBONATED = ['soda', 'tonic', 'ginger_ale'];
+        var CITRUS = ['lemon', 'lime'];
+        var MODIFIERS = ['dry_vermouth', 'sweet_vermouth', 'campari'];
+
+        var FREESTYLE_PROMPTS = [
+          {
+            id: 'sparkling',
+            label: '清爽氣泡型',
+            quote: '「唔睇酒單啦，幫我整杯清爽、微酸有氣泡感嘅特調！」',
+            modNote: '無菜單：清爽＋微酸＋氣泡感'
+          },
+          {
+            id: 'bitter',
+            label: '成熟微苦型',
+            quote: '「想要一杯重酒感、成熟微苦、唔要酸唔要氣泡嘅大人味！」',
+            modNote: '無菜單：重酒感＋微苦（無酸無氣）'
+          },
+          {
+            id: 'fruity',
+            label: '果香酸甜型',
+            quote: '「隨便幫我調杯果香柔順、酸甜平衡、易入口嘅女仔酒！」',
+            modNote: '無菜單：果香＋酸甜平衡'
+          },
+          {
+            id: 'classic_balance',
+            label: '經典烈酒型',
+            quote: '「我想試下你真功夫，自由發揮一杯有層次又平衡嘅特調！」',
+            modNote: '無菜單：自由發揮（重平衡與層次）'
+          }
+        ];
+
+        var MAJOR_ROASTS = [
+          '「屌你老母呢個係咩嚟？」',
+          '「你倒咗啲乜嘢落去？洗碗水定消毒藥水？」',
+          '「師兄你係咪第一日返工？」',
+          '「嘩！飲完呢杯會唔會即刻見太婆？」',
+          '「老闆，我嗌嘅唔係呢杯地獄特調喎！」'
+        ];
+        var MINOR_ROASTS = [
+          '「差少少啦，比例怪怪哋喎。」',
+          '「師傅，裝飾或者份量爭咁啲啲。」',
+          '「下次對準少少酒單呀老闆！」'
+        ];
+        var DRUNK_EASTER = [
+          '「喂呀…我話整淡啲，點解一飲成個喉嚨着火嘅？…但講真，好似仲爽，算你識做！」',
+          '「你係咪特登隊冧我呀？…不過真係好飲到停唔到口，小費照畀！」'
+        ];
+        var PICKY_EASTER = [
+          '「等等……你冇幫我加厚到喎？但點解成杯平衡得咁靚？原來原味先係王道！」',
+          '「喂我叫你加多 15ml 你居然唔聽話？……哼，不過又真係順口好多，小費當我輸畀你！」'
+        ];
+
+        var TOO_SOUR_QUOTES = [
+          '「嘶——酸到我個樣皺晒埋一齊，你係咪倒咗成支檸檬汁落去？」',
+          '「嘩，呢杯酸到我牙都軟晒，醒神過飲醋！」',
+          '「阿師傅，你落咗幾多青檸汁呀？我成個胃都喺度抗議緊！」',
+          '「酸到雙眼睜唔開呀大佬，當我飲緊維他命C沖劑咩？」'
+        ];
+        var TOO_SWEET_QUOTES = [
+          '「嘩！甜到好似飲緊糖水咁，飲完呢杯我要去驗血糖喇！」',
+          '「太甜喇……好似飲緊融咗嘅糖漿，完全飲唔到酒味。」',
+          '「師傅你手滑定係想氹我呀？甜到喉嚨有啲黐𥹉𥹉。」',
+          '「飲一啖即刻覺得糖尿病近咗一步，可唔可以落少啲糖漿呀？」'
+        ];
+        var SOUR_AND_SWEET_QUOTES = [
+          '「又酸又甜咁大堆頭，你當呢度整酸梅湯咩？」',
+          '「哇，又甜到漏又酸到皺眉，好似飲緊變咗味嘅果汁咁！」'
+        ];
+
+        var TROUBLES = [
+          {
+            id: 'indecisive', label: '選擇困難',
+            quote: '「老細我揀唔到！總之要有酒味、唔會醉、好飲又唔好太貴，最好有啲氣氛！」',
+            replies: [
+              { text: '職業微笑', rage: 16, react: '「算啦，照你心水幫我整嗰杯，信你一次。」' },
+              { text: '幽默軟釘', rage: 8,  react: '「哈哈，你把口幾冧喎，快啲整啦。」' },
+              { text: '直接駁火', rage: 34, react: '「咩態度呀你！問吓都唔得？快啲整啦！」' }
+            ]
+          },
+          {
+            id: 'picky', label: '挑剔改單王',
+            quote: '「喂，幫我基酒加多 15ml 落重手啲，唔好偷工減料呀！」',
+            modNote: '改單：基酒份量 +15ml',
+            replies: [
+              { text: '職業微笑', rage: 18, react: '「係啦，記得足秤呀！」' },
+              { text: '幽默軟釘', rage: 10, react: '「好呀，一陣睇吓你個嘴係咪真係咁刁。」' },
+              { text: '直接駁火', rage: 36, react: '「你識唔識做生意㗎？！信唔信我寫衰你？」' }
+            ]
+          },
+          {
+            id: 'rush', label: '突然改口王',
+            quote: '「快啲快啲！我啲 friend 喺出面催緊！三兩下整好佢唔好磨菇！」',
+            replies: [
+              { text: '職業微笑', rage: 20, react: '「仲唔快手啲？我泊咗部車喺門口㗎！」' },
+              { text: '幽默軟釘', rage: 8,  react: '「好酒唔急得，盡量幫你開 turbo 啦。」' },
+              { text: '直接駁火', rage: 35, react: '「咁趕你去便利店買支罐裝啤酒啦！」' }
+            ]
+          },
+          {
+            id: 'drunk', label: '微醺醉客',
+            quote: '「老細呀～我真係無醉！今晚唔想斷片，幫我烈酒減半整淡啲呀～嗝…」',
+            modNote: '微醺要求：烈酒減半 / 少放',
+            replies: [
+              { text: '職業微笑', rage: 12, react: '「你真係好人……我行直線都仲得呀……嗝……」' },
+              { text: '幽默軟釘', rage: 5,  react: '「飲清爽啲好啦，唔好一陣瞓喺我門口。」' },
+              { text: '直接駁火', rage: 32, react: '「唔係呀嘛？我未醉到你要趕我走呀？！」' }
+            ]
+          },
+          {
+            id: 'freestyle', label: '特調挑戰客',
+            quote: '「唔睇酒單啦，考吓你真功夫！」',
+            modNote: '無菜單自由特調',
+            replies: [
+              { text: '職業微笑', rage: 10, react: '「咁就睇你表演啦，唔好令我失望呀！」' },
+              { text: '幽默軟釘', rage: 4,  react: '「好呀，我最鍾意自由發揮，等我一陣。」' },
+              { text: '直接駁火', rage: 28, react: '「吓？咁簡單嘅要求都推三阻四？照整啦！」' }
+            ]
+          }
+        ];
+
+        var GUEST_STYLES = [
+          { hair: '#2c1e16', shirt: '#3a506b', skin: '#f3cfb3' },
+          { hair: '#593322', shirt: '#6b3a4f', skin: '#f7d8bf' },
+          { hair: '#1c1f24', shirt: '#325c4d', skin: '#ecc2a0' },
+          { hair: '#4a3525', shirt: '#7a542e', skin: '#f5d2b5' }
+        ];
+
+        var SHOP_CATALOG = {
+          shaker: {
+            title: '雪克杯外觀 (Shaker)',
+            items: [
+              { id: 'steel',    name: '經典不鏽鋼', price: 0,    swatch: 'linear-gradient(135deg,#eceff1,#90a4ae)' },
+              { id: 'brass',    name: '復古黃銅',   price: 300,  swatch: 'linear-gradient(135deg,#f8d994,#b88328)' },
+              { id: 'rosegold', name: '玫瑰金',     price: 600,  swatch: 'linear-gradient(135deg,#f7c8b8,#b96f63)' },
+              { id: 'obsidian', name: '曜石黑金',   price: 1000, swatch: 'linear-gradient(135deg,#2a2624,#0d0c0b)' }
+            ]
+          },
+          mixingGlass: {
+            title: '攪拌杯外觀 (Mixing Glass)',
+            items: [
+              { id: 'standard', name: '標準玻璃',     price: 0,    swatch: 'linear-gradient(135deg,rgba(220,240,245,0.55),rgba(140,180,190,0.35))' },
+              { id: 'kiriko',   name: '江戶切子雕花', price: 350,  swatch: 'linear-gradient(135deg,#d8eef7,#5f92ab)' },
+              { id: 'amber',    name: '琥珀琉璃',     price: 700,  swatch: 'linear-gradient(135deg,#f5b864,#8a4814)' },
+              { id: 'crystal',  name: '水晶星辰',     price: 1100, swatch: 'linear-gradient(135deg,#ffffff,#8ec5fc)' }
+            ]
+          },
+          theme: {
+            title: '吧台主題氛圍 (Bar Theme)',
+            items: [
+              { id: 'rain',    name: '雨夜暖燈', price: 0,   swatch: 'linear-gradient(180deg,#0d2226,#18363d)' },
+              { id: 'amber',   name: '琥珀爵士', price: 400, swatch: 'linear-gradient(180deg,#261409,#5e3112)' },
+              { id: 'emerald', name: '翡翠奢華', price: 850, swatch: 'linear-gradient(180deg,#082118,#14543e)' }
+            ]
+          }
+        };
+
+        /* ==================== 2. RGB COLOR BLENDER ==================== */
+        function hexToRgb(hex) {
+          var c = (hex || '#d99a52').replace('#', '');
+          if (c.length === 3) c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
+          var n = parseInt(c, 16);
+          return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+        }
+        function rgbToHex(r, g, b) {
+          var f = function (v) {
+            var x = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+            return x.length === 1 ? '0' + x : x;
+          };
+          return '#' + f(r) + f(g) + f(b);
+        }
+        function blendLiquidColor(map) {
+          var tot = 0, rSum = 0, gSum = 0, bSum = 0;
+          Object.keys(map || {}).forEach(function (id) {
+            var v = map[id];
+            var ing = ING_MAP[id];
+            if (v > 0 && ing) {
+              var rgb = hexToRgb(ing.color);
+              rSum += rgb.r * v; gSum += rgb.g * v; bSum += rgb.b * v; tot += v;
+            }
+          });
+          if (tot <= 0) return { main: 'transparent', light: 'transparent', dark: 'transparent', empty: true };
+          var r = rSum / tot, g = gSum / tot, b = bSum / tot;
+          return {
+            main: rgbToHex(r, g, b),
+            light: rgbToHex(r + (255 - r) * 0.25, g + (255 - g) * 0.25, b + (255 - b) * 0.25),
+            dark: rgbToHex(r * 0.78, g * 0.78, b * 0.78),
+            empty: false
+          };
+        }
+
+        /* ==================== 3. WEB AUDIO ==================== */
+        var audioCtx = null, muted = false, pourOsc = null, pourGain = null;
+        function ensureAudio() {
+          if (muted) return;
+          try {
+            if (!audioCtx) {
+              var AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) audioCtx = new AC();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+          } catch (e) {}
+        }
+        function playTone(freq, type, dur, vol, endFreq) {
+          if (muted || !audioCtx) return;
+          try {
+            var now = audioCtx.currentTime;
+            var o = audioCtx.createOscillator();
+            var g = audioCtx.createGain();
+            o.type = type || 'sine';
+            o.frequency.setValueAtTime(freq, now);
+            if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+            g.gain.setValueAtTime(vol || 0.08, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now); o.stop(now + dur + 0.02);
+          } catch (e) {}
+        }
+        function startPourSound() {
+          if (muted || !audioCtx || pourOsc) return;
+          try {
+            pourOsc = audioCtx.createOscillator();
+            pourGain = audioCtx.createGain();
+            pourOsc.type = 'sine';
+            pourOsc.frequency.setValueAtTime(240, audioCtx.currentTime);
+            pourGain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            pourGain.gain.linearRampToValueAtTime(0.045, audioCtx.currentTime + 0.05);
+            pourOsc.connect(pourGain); pourGain.connect(audioCtx.destination);
+            pourOsc.start();
+          } catch (e) {}
+        }
+        function stopPourSound() {
+          if (pourOsc && pourGain && audioCtx) {
+            try {
+              pourGain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+              pourOsc.stop(audioCtx.currentTime + 0.05);
+            } catch (e) {}
+          }
+          pourOsc = null; pourGain = null;
+        }
+
+        /* ==================== 4. STATE & DOM ==================== */
+        var S = {
+          started: false,
+          guestNum: 0, specialNum: 0, tips: 0, rage: 0,
+          cocktail: null, trouble: null, freestylePrompt: null, chosenMethod: 'shake',
+          guestStyle: GUEST_STYLES[0],
+          poured: {}, pourTimer: null, activePour: null,
+          phase: 'pour', methodPct: 0, garnish: 'none',
+          lastPt: null, lastAng: null,
+          owned: { shaker: ['steel'], mixingGlass: ['standard'], theme: ['rain'] },
+          equipped: { shaker: 'steel', mixingGlass: 'standard', theme: 'rain' }
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+        var E = {
+          app: $('app'),
+          guestCountEl: $('guestCountEl'), specialCountEl: $('specialCountEl'), tipsEl: $('tipsEl'),
+          rageWrap: $('rageWrap'), rageFill: $('rageFill'),
+          shopBtn: $('shopBtn'), shopOverlay: $('shopOverlay'), closeShopBtn: $('closeShopBtn'),
+          shopBalanceEl: $('shopBalanceEl'), shopContent: $('shopContent'),
+          testTroubleBtn: $('testTroubleBtn'), muteBtn: $('muteBtn'),
+          burstBtn: $('burstBtn'), replyBar: $('replyBar'),
+          guestSlot: $('guestSlot'), speechBubble: $('speechBubble'), splashFx: $('splashFx'),
+          phasePour: $('phasePour'), phaseMethod: $('phaseMethod'), phaseGarnish: $('phaseGarnish'),
+          phaseResult: $('phaseResult'),
+          rcName: $('rcName'), rcMethod: $('rcMethod'), rcGlass: $('rcGlass'),
+          rcList: $('rcList'), rcMod: $('rcMod'), rcGarnish: $('rcGarnish'), hintBtn: $('hintBtn'),
+          pourStream: $('pourStream'), pourLiquid: $('pourLiquid'), liveMl: $('liveMl'),
+          resetPourBtn: $('resetPourBtn'), toMethodBtn: $('toMethodBtn'), bottleShelf: $('bottleShelf'),
+          methodTitle: $('methodTitle'), methodArea: $('methodArea'), methodSvg: $('methodSvg'),
+          freestyleMethodPick: $('freestyleMethodPick'),
+          methodFill: $('methodFill'), methodHint: $('methodHint'), toGarnishBtn: $('toGarnishBtn'),
+          garnishBadge: $('garnishBadge'), finishedWrap: $('finishedWrap'),
+          garnishTray: $('garnishTray'), serveBtn: $('serveBtn'),
+          resultGrade: $('resultGrade'), resultEaster: $('resultEaster'),
+          resultTip: $('resultTip'), resultSub: $('resultSub'), nextGuestBtn: $('nextGuestBtn'),
+          startOverlay: $('startOverlay'), startBtn: $('startBtn')
+        };
+
+        /* ==================== 5. HELPERS ==================== */
+        function setPhase(p) {
+          S.phase = p;
+          E.phasePour.classList.toggle('hidden', p !== 'pour');
+          E.phaseMethod.classList.toggle('hidden', p !== 'method');
+          E.phaseGarnish.classList.toggle('hidden', p !== 'garnish');
+          E.phaseResult.classList.toggle('hidden', p !== 'result');
+        }
+        function updateHUD() {
+          E.guestCountEl.textContent = S.guestNum;
+          E.specialCountEl.textContent = S.specialNum;
+          E.tipsEl.textContent = '$' + S.tips;
+          E.rageFill.style.width = S.rage + '%';
+          E.rageWrap.classList.toggle('rage-hot', S.rage >= 80);
+          E.burstBtn.classList.toggle('hidden', S.rage < 80 || !S.started);
+        }
+        function showSpeech(text, isTrouble, badge) {
+          E.speechBubble.classList.remove('hidden');
+          E.speechBubble.classList.toggle('trouble', !!isTrouble);
+          E.speechBubble.innerHTML = (isTrouble && badge)
+            ? '<div class="trouble-tag">' + badge + '</div><div>' + text + '</div>'
+            : text;
+        }
+        function applyTheme() {
+          E.app.className = 'theme-' + S.equipped.theme;
+        }
+        function getTotalMl() {
+          var sum = 0;
+          Object.keys(S.poured).forEach(function (k) { sum += S.poured[k]; });
+          return Math.round(sum);
+        }
+
+        /* ==================== 6. BUILD UI ==================== */
+        function buildBottleShelf() {
+          E.bottleShelf.innerHTML = '';
+          INGREDIENTS.forEach(function (ing) {
+            var btn = document.createElement('button');
+            btn.className = 'bottle-btn';
+            btn.innerHTML =
+              '<svg viewBox="0 0 28 36" width="16" height="20">' +
+              '<rect x="11" y="2" width="6" height="6" rx="1" fill="#d9aa52"/>' +
+              '<path d="M10 8 H18 L21 15 V32 A2 2 0 0 1 19 34 H9 A2 2 0 0 1 7 32 V15 Z" fill="' + ing.color + '" stroke="rgba(255,255,255,0.55)" stroke-width="1"/>' +
+              '<rect x="9" y="19" width="10" height="7" rx="1" fill="rgba(0,0,0,0.42)"/>' +
+              '</svg><span class="bottle-name">' + ing.zh + '</span>';
+            btn.addEventListener('pointerdown', function (e) {
+              e.preventDefault();
+              ensureAudio();
+              startPour(ing.id, btn);
+            });
+            btn.addEventListener('pointerup', stopPour);
+            btn.addEventListener('pointerleave', stopPour);
+            btn.addEventListener('pointercancel', stopPour);
+            E.bottleShelf.appendChild(btn);
+          });
+        }
+
+        function buildGarnishTray() {
+          E.garnishTray.innerHTML = '';
+          GARNISHES.forEach(function (g) {
+            var btn = document.createElement('button');
+            btn.className = 'garnish-btn';
+            btn.dataset.id = g.id;
+            btn.innerHTML = g.svg + '<span>' + g.name + '</span>';
+            btn.addEventListener('click', function () {
+              ensureAudio();
+              S.garnish = g.id;
+              playTone(1350, 'triangle', 0.06, 0.06, 880);
+              updateGarnishTrayUI();
+              renderFinishedGlass();
+            });
+            E.garnishTray.appendChild(btn);
+          });
+        }
+        function updateGarnishTrayUI() {
+          E.garnishTray.querySelectorAll('.garnish-btn').forEach(function (b) {
+            b.classList.toggle('selected', b.dataset.id === S.garnish);
+          });
+        }
+
+        /* ==================== 7. GUEST & ORDER ==================== */
+        function renderGuest(mood) {
+          var st = S.guestStyle;
+          var drunk = (S.trouble && S.trouble.id === 'drunk') || mood === 'easter';
+          var blush = drunk ? '<circle cx="46" cy="52" r="5.5" fill="#e05c5c" opacity="0.6"/><circle cx="74" cy="52" r="5.5" fill="#e05c5c" opacity="0.6"/>' : '';
+          var eyes = '<circle cx="52" cy="46" r="2.4" fill="#221712"/><circle cx="68" cy="46" r="2.4" fill="#221712"/>';
+          var mouth = '<path d="M54 58 Q60 63 66 58" fill="none" stroke="#5a3425" stroke-width="2" stroke-linecap="round"/>';
+          var drips = '';
+
+          if (mood === 'easter' || mood === 'happy') {
+            eyes = '<path d="M48 45 Q52 40 56 45" fill="none" stroke="#221712" stroke-width="2.2" stroke-linecap="round"/><path d="M64 45 Q68 40 72 45" fill="none" stroke="#221712" stroke-width="2.2" stroke-linecap="round"/>';
+            mouth = '<path d="M51 56 Q60 68 69 56 Z" fill="#e87a7a" stroke="#5a3425" stroke-width="1.5"/>';
+          } else if (mood === 'shocked' || mood === 'soaked') {
+            eyes = '<circle cx="52" cy="46" r="3.4" fill="#fff" stroke="#221712" stroke-width="1.4"/><circle cx="52" cy="46" r="1.4" fill="#221712"/><circle cx="68" cy="46" r="3.4" fill="#fff" stroke="#221712" stroke-width="1.4"/><circle cx="68" cy="46" r="1.4" fill="#221712"/>';
+            mouth = '<ellipse cx="60" cy="60" rx="5" ry="6" fill="#4a1d1d"/>';
+          }
+          if (mood === 'soaked') {
+            var mix = blendLiquidColor(S.poured);
+            var dc = mix.empty ? '#e04a3d' : mix.main;
+            drips = '<path d="M40 34 L38 56 M80 34 L82 60 M56 26 L56 40" stroke="' + dc + '" stroke-width="3" stroke-linecap="round"/>';
+          }
+
+          E.guestSlot.innerHTML =
+            '<svg class="' + (drunk ? 'guest-sway' : '') + '" viewBox="0 0 120 128" width="116" height="120">' +
+            '<path d="M24 128 Q26 84 60 80 Q94 84 96 128 Z" fill="' + st.shirt + '" stroke="#17100c" stroke-width="2"/>' +
+            '<rect x="52" y="68" width="16" height="16" rx="4" fill="' + st.skin + '"/>' +
+            '<circle cx="60" cy="48" r="24" fill="' + st.skin + '" stroke="#4a2e20" stroke-width="1.5"/>' +
+            '<path d="M35 46 Q36 18 60 18 Q84 18 85 46 Q78 30 60 30 Q42 30 35 46 Z" fill="' + st.hair + '"/>' +
+            blush + eyes + mouth + drips + '</svg>';
+        }
+
+        function spawnGuest(forceTrouble) {
+          stopPour();
+          S.guestNum++;
+          S.guestStyle = GUEST_STYLES[Math.floor(Math.random() * GUEST_STYLES.length)];
+          S.cocktail = COCKTAILS[Math.floor(Math.random() * COCKTAILS.length)];
+          S.poured = {};
+          S.methodPct = 0;
+          S.garnish = 'none';
+
+          if (forceTrouble || Math.random() < 0.3) {
+            var baseTr = TROUBLES[Math.floor(Math.random() * TROUBLES.length)];
+            S.trouble = {
+              id: baseTr.id,
+              label: baseTr.label,
+              quote: baseTr.quote,
+              modNote: baseTr.modNote,
+              replies: baseTr.replies
+            };
+            if (S.trouble.id === 'freestyle') {
+              S.freestylePrompt = FREESTYLE_PROMPTS[Math.floor(Math.random() * FREESTYLE_PROMPTS.length)];
+              S.trouble.quote = S.freestylePrompt.quote;
+              S.trouble.modNote = S.freestylePrompt.modNote;
+              S.chosenMethod = S.freestylePrompt.id === 'bitter' ? 'stir' : (S.freestylePrompt.id === 'sparkling' ? 'build' : 'shake');
+            } else {
+              S.freestylePrompt = null;
+            }
+            S.specialNum++;
+          } else {
+            S.trouble = null;
+            S.freestylePrompt = null;
+          }
+
+          E.replyBar.classList.add('hidden');
+          E.splashFx.classList.add('hidden');
+          setPhase('pour');
+          renderTicket();
+          renderPourGlass();
+          renderGuest('normal');
+          updateHUD();
+
+          E.guestSlot.classList.remove('entered');
+          E.speechBubble.classList.add('hidden');
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              E.guestSlot.classList.add('entered');
+              playTone(660, 'sine', 0.18, 0.06);
+              setTimeout(function () { playTone(880, 'sine', 0.22, 0.05); }, 110);
+            });
+          });
+
+          setTimeout(function () {
+            if (S.trouble) {
+              showSpeech(S.trouble.quote, true, S.trouble.label);
+              renderReplies(S.trouble);
+            } else {
+              showSpeech(S.cocktail.line, false);
+            }
+          }, 320);
+        }
+
+        function renderReplies(tr) {
+          E.replyBar.innerHTML = '';
+          tr.replies.forEach(function (r) {
+            var b = document.createElement('button');
+            b.className = 'reply-btn';
+            b.textContent = r.text;
+            b.addEventListener('click', function () {
+              ensureAudio();
+              S.rage = Math.min(100, S.rage + r.rage);
+              updateHUD();
+              E.replyBar.classList.add('hidden');
+              showSpeech(r.react, true, tr.label);
+              if (r.rage >= 30) {
+                playTone(160, 'sawtooth', 0.25, 0.1, 95);
+                renderGuest('shocked');
+              } else {
+                playTone(1180, 'triangle', 0.08, 0.05);
+              }
+            });
+            E.replyBar.appendChild(b);
+          });
+          E.replyBar.classList.remove('hidden');
+        }
+
+        function renderTicket() {
+          var c = S.cocktail;
+          var isFree = S.trouble && S.trouble.id === 'freestyle';
+          var hideName = S.trouble && S.trouble.id === 'indecisive';
+          if (isFree) {
+            E.rcName.textContent = '自由特調 (無菜單)';
+            E.hintBtn.classList.add('hidden');
+            E.rcMethod.textContent = '技法：自由選擇';
+            E.rcGlass.textContent = '杯型：自由';
+            E.rcGarnish.textContent = '裝飾：自由搭配';
+          } else {
+            E.rcName.textContent = hideName ? '？？？' : c.name;
+            E.hintBtn.classList.toggle('hidden', !hideName);
+            E.rcMethod.textContent = '技法：' + METHOD_LABEL[c.method];
+            E.rcGlass.textContent = '杯型：' + GLASS_LABEL[c.glass];
+            E.rcGarnish.textContent = '裝飾：' + (GARNISH_MAP[c.garnish] ? GARNISH_MAP[c.garnish].name : '無裝飾');
+          }
+          if (S.trouble && S.trouble.modNote) {
+            E.rcMod.textContent = S.trouble.modNote;
+            E.rcMod.classList.remove('hidden');
+          } else {
+            E.rcMod.classList.add('hidden');
+          }
+          renderRecipeRows();
+        }
+
+        function renderRecipeRows() {
+          E.rcList.innerHTML = '';
+          if (S.trouble && S.trouble.id === 'freestyle') {
+            var keys = Object.keys(S.poured).filter(function (id) { return S.poured[id] > 0; });
+            if (keys.length === 0) {
+              var emptyRow = document.createElement('div');
+              emptyRow.className = 'rc-row';
+              emptyRow.style.color = '#6b523d';
+              emptyRow.textContent = '請自由倒入材料調配...';
+              E.rcList.appendChild(emptyRow);
+              return;
+            }
+            keys.forEach(function (id) {
+              var ing = ING_MAP[id];
+              var cur = Math.round(S.poured[id] || 0);
+              var row = document.createElement('div');
+              row.className = 'rc-row';
+              row.innerHTML =
+                '<span><span class="rc-dot" style="background:' + ing.color + '"></span>' + ing.zh + '</span>' +
+                '<span class="rc-ml">' + cur + 'ml</span>';
+              E.rcList.appendChild(row);
+            });
+            return;
+          }
+          S.cocktail.recipe.forEach(function (r) {
+            var ing = ING_MAP[r.id];
+            var cur = Math.round(S.poured[r.id] || 0);
+            var cls = (cur >= r.ml - 4 && cur <= r.ml + 4) ? 'ok' : (cur > r.ml + 4 ? 'over' : '');
+            var row = document.createElement('div');
+            row.className = 'rc-row';
+            row.innerHTML =
+              '<span><span class="rc-dot" style="background:' + ing.color + '"></span>' + ing.zh + '</span>' +
+              '<span class="rc-ml ' + cls + '">' + cur + '/' + r.ml + 'ml</span>';
+            E.rcList.appendChild(row);
+          });
+        }
+
+        /* ==================== 8. POURING ==================== */
+        function startPour(id, btn) {
+          if (S.phase !== 'pour' || !S.started || S.activePour) return;
+          S.activePour = id;
+          btn.classList.add('pouring');
+          E.pourStream.style.background = ING_MAP[id].color;
+          E.pourStream.classList.remove('hidden');
+          startPourSound();
+          S.pourTimer = setInterval(function () {
+            S.poured[id] = Math.min((S.poured[id] || 0) + 2.5, 180);
+            var t = getTotalMl();
+            if (pourOsc && audioCtx) {
+              pourOsc.frequency.setTargetAtTime(240 + Math.min(t * 2.4, 420), audioCtx.currentTime, 0.03);
+            }
+            renderPourGlass();
+            renderRecipeRows();
+          }, 40);
+        }
+
+        function stopPour() {
+          if (S.pourTimer) { clearInterval(S.pourTimer); S.pourTimer = null; }
+          S.activePour = null;
+          stopPourSound();
+          E.pourStream.classList.add('hidden');
+          E.bottleShelf.querySelectorAll('.pouring').forEach(function (b) { b.classList.remove('pouring'); });
+        }
+
+        function renderPourGlass() {
+          var t = getTotalMl();
+          E.liveMl.textContent = t + ' ml';
+          var mix = blendLiquidColor(S.poured);
+          if (t <= 0 || mix.empty) {
+            E.pourLiquid.style.height = '0%';
+            return;
+          }
+          var pct = Math.min((t / Math.max(165, t)) * 100, 100);
+          E.pourLiquid.style.height = pct + '%';
+          E.pourLiquid.style.background = 'linear-gradient(180deg, ' + mix.light + ' 0%, ' + mix.main + ' 55%, ' + mix.dark + ' 100%)';
+        }
+
+        /* ==================== 9. METHOD (SHAKE / STIR / BUILD) ==================== */
+        function getActiveMethod() {
+          return (S.trouble && S.trouble.id === 'freestyle') ? S.chosenMethod : S.cocktail.method;
+        }
+        function updateFreestyleMethodButtons() {
+          if (!E.freestyleMethodPick) return;
+          E.freestyleMethodPick.querySelectorAll('button[data-fmethod]').forEach(function (b) {
+            var active = b.dataset.fmethod === S.chosenMethod;
+            b.style.borderColor = active ? 'var(--brass-light)' : 'rgba(247,240,222,0.35)';
+            b.style.background = active ? 'rgba(217,170,82,0.28)' : 'rgba(255,255,255,0.1)';
+            b.style.color = active ? 'var(--brass-light)' : 'var(--cream)';
+          });
+        }
+        function enterMethod() {
+          setPhase('method');
+          S.methodPct = 0;
+          S.lastPt = null;
+          S.lastAng = null;
+          E.methodFill.style.width = '0%';
+          E.toGarnishBtn.classList.add('hidden');
+          var isFree = S.trouble && S.trouble.id === 'freestyle';
+          if (E.freestyleMethodPick) {
+            E.freestyleMethodPick.classList.toggle('hidden', !isFree);
+            if (isFree) updateFreestyleMethodButtons();
+          }
+          var m = getActiveMethod();
+          if (m === 'shake') {
+            E.methodTitle.textContent = '雪克杯搖盪 (Shake)';
+            E.methodHint.textContent = '用手指上下拖曳搖動 0%';
+            drawShaker(0);
+          } else {
+            E.methodTitle.textContent = (m === 'stir') ? '攪拌杯攪拌 (Stir)' : '直調攪拌 (Build)';
+            E.methodHint.textContent = '用手指畫圈轉動 0%';
+            drawMixingGlass(0);
+          }
+        }
+
+        function drawShaker(dy) {
+          var skin = S.equipped.shaker;
+          var cap = '#eceff1', mid = '#cfd8dc', body = '#b0bec5', st = '#455a64';
+          if (skin === 'brass') { cap = '#f8d994'; mid = '#e0ac4c'; body = '#c78c2e'; st = '#5c3c0e'; }
+          else if (skin === 'rosegold') { cap = '#f9d0c3'; mid = '#e2a18f'; body = '#c47b69'; st = '#5e2e24'; }
+          else if (skin === 'obsidian') { cap = '#d4a657'; mid = '#2c2725'; body = '#161413'; st = '#e6b25c'; }
+          E.methodSvg.innerHTML =
+            '<g transform="translate(0,' + dy + ')">' +
+            '<rect x="70" y="14" width="20" height="12" rx="3" fill="' + cap + '" stroke="' + st + '" stroke-width="2"/>' +
+            '<path d="M58 26 H102 L106 44 H54 Z" fill="' + mid + '" stroke="' + st + '" stroke-width="2"/>' +
+            '<path d="M52 44 H108 L96 130 H64 Z" fill="' + body + '" stroke="' + st + '" stroke-width="2"/>' +
+            '<path d="M64 49 L70 124" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" opacity="' + (skin === 'obsidian' ? '0.28' : '0.52') + '"/>' +
+            '</g>';
+        }
+
+        function drawMixingGlass(deg) {
+          var r = deg * Math.PI / 180;
+          var skin = S.equipped.mixingGlass;
+          var mix = blendLiquidColor(S.poured);
+          var liq = mix.empty ? 'rgba(230,150,70,0.45)' : mix.main;
+          var gFill = 'rgba(220,240,245,0.22)', gStroke = '#e6dcc8', pattern = '';
+          if (skin === 'kiriko') {
+            gFill = 'rgba(145,205,232,0.26)'; gStroke = '#b8e2f5';
+            pattern = '<path d="M52 84 L106 112 M54 102 L102 80 M58 118 L104 94" stroke="rgba(255,255,255,0.4)" stroke-width="1.3"/>';
+          } else if (skin === 'amber') {
+            gFill = 'rgba(235,148,54,0.28)'; gStroke = '#f5c070';
+          } else if (skin === 'crystal') {
+            gFill = 'rgba(235,245,255,0.34)'; gStroke = '#ffffff';
+            pattern = '<polygon points="80,74 92,94 80,116 68,94" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="1.2"/><circle cx="62" cy="86" r="2" fill="#fff"/><circle cx="96" cy="98" r="2.2" fill="#fff"/>';
+          }
+
+          /* 5 floating translucent faceted ice cubes */
+          var iceDefs = [
+            { a: 0.0, dist: 17, yBase: 79, size: 17, rotMul: 1 },
+            { a: 1.3, dist: 14, yBase: 86, size: 15, rotMul: -1 },
+            { a: 2.6, dist: 18, yBase: 82, size: 16, rotMul: 1 },
+            { a: 3.9, dist: 12, yBase: 94, size: 14, rotMul: -1 },
+            { a: 5.1, dist: 15, yBase: 102, size: 15, rotMul: 1 }
+          ];
+          var iceSvg = '';
+          iceDefs.forEach(function (c) {
+            var ca = r + c.a;
+            var ix = 80 + Math.cos(ca) * c.dist;
+            var iy = c.yBase + Math.sin(ca) * 5;
+            var iRot = (deg * 0.45 * c.rotMul + c.a * 40) % 360;
+            var hs = c.size / 2;
+            iceSvg +=
+              '<g transform="translate(' + ix.toFixed(1) + ',' + iy.toFixed(1) + ') rotate(' + iRot.toFixed(1) + ')">' +
+              '<rect x="' + (-hs).toFixed(1) + '" y="' + (-hs).toFixed(1) + '" width="' + c.size + '" height="' + c.size + '" rx="3.5" fill="rgba(225,248,255,0.34)" stroke="rgba(255,255,255,0.8)" stroke-width="1.1"/>' +
+              '<polygon points="' + (-hs + 2).toFixed(1) + ',' + (-hs + 2).toFixed(1) + ' ' + (hs - 2).toFixed(1) + ',' + (-hs + 2).toFixed(1) + ' 0,0" fill="rgba(255,255,255,0.32)"/>' +
+              '<line x1="' + (-hs + 2.5).toFixed(1) + '" y1="' + (-hs + 3).toFixed(1) + '" x2="' + (hs - 4).toFixed(1) + '" y2="' + (-hs + 3).toFixed(1) + '" stroke="rgba(200,245,255,0.9)" stroke-width="1" stroke-linecap="round"/>' +
+              '</g>';
+          });
+
+          /* Japanese-style twisted bar spoon */
+          var topX = 80 + Math.cos(r) * 19;
+          var topY = 14 + Math.sin(r) * 4;
+          var botX = 80 - Math.cos(r) * 15;
+          var botY = 108 - Math.sin(r) * 4;
+          var twistPath = '';
+          for (var i = 0; i <= 8; i++) {
+            var t = i / 8;
+            var px = topX + (botX - topX) * t;
+            var py = topY + (botY - topY) * t;
+            var wave = (i === 0 || i === 8) ? 0 : (i % 2 === 0 ? 2.4 : -2.4);
+            twistPath += (i === 0 ? 'M ' : ' L ') + (px + wave).toFixed(1) + ' ' + py.toFixed(1);
+          }
+          var spoonSvg =
+            '<g>' +
+            '<line x1="' + topX.toFixed(1) + '" y1="' + topY.toFixed(1) + '" x2="' + botX.toFixed(1) + '" y2="' + botY.toFixed(1) + '" stroke="#f6d891" stroke-width="2.6" stroke-linecap="round"/>' +
+            '<path d="' + twistPath + '" fill="none" stroke="#fff6db" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>' +
+            '<ellipse cx="' + botX.toFixed(1) + '" cy="' + (botY + 3).toFixed(1) + '" rx="6.5" ry="9.5" transform="rotate(' + (Math.cos(r) * -18).toFixed(1) + ' ' + botX.toFixed(1) + ' ' + (botY + 3).toFixed(1) + ')" fill="#e6b85c" stroke="#fff3cf" stroke-width="1.2" opacity="0.92"/>' +
+            '<ellipse cx="' + (botX - 1.2).toFixed(1) + '" cy="' + (botY + 1).toFixed(1) + '" rx="3.2" ry="5.5" transform="rotate(' + (Math.cos(r) * -18).toFixed(1) + ' ' + botX.toFixed(1) + ' ' + (botY + 3).toFixed(1) + ')" fill="rgba(255,255,255,0.38)"/>' +
+            '<path d="M ' + topX.toFixed(1) + ' ' + (topY - 9).toFixed(1) + ' C ' + (topX + 4.5).toFixed(1) + ' ' + (topY - 3).toFixed(1) + ', ' + (topX + 3.5).toFixed(1) + ' ' + (topY + 1).toFixed(1) + ', ' + topX.toFixed(1) + ' ' + (topY + 1).toFixed(1) + ' C ' + (topX - 3.5).toFixed(1) + ' ' + (topY + 1).toFixed(1) + ', ' + (topX - 4.5).toFixed(1) + ' ' + (topY - 3).toFixed(1) + ', ' + topX.toFixed(1) + ' ' + (topY - 9).toFixed(1) + ' Z" fill="#f8d994" stroke="#8a6220" stroke-width="0.9"/>' +
+            '</g>';
+
+          E.methodSvg.innerHTML =
+            '<path d="M46 42 H114 L106 126 Q80 136 54 126 Z" fill="' + gFill + '" stroke="' + gStroke + '" stroke-width="2.5"/>' +
+            '<path d="M51 70 Q80 62 109 70 L103 122 Q80 130 57 122 Z" fill="' + liq + '" opacity="0.88"/>' +
+            iceSvg + spoonSvg + pattern +
+            '<ellipse cx="80" cy="70" rx="27" ry="6" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="1.6"/>' +
+            '<ellipse cx="80" cy="70" rx="18" ry="3.5" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="6 4"/>';
+        }
+
+        function updateMethodUI() {
+          var p = Math.round(S.methodPct);
+          E.methodFill.style.width = p + '%';
+          E.methodHint.textContent = (getActiveMethod() === 'shake' ? '用手指上下拖曳搖動 ' : '用手指畫圈轉動 ') + p + '%';
+          if (p >= 100) {
+            E.toGarnishBtn.classList.remove('hidden');
+            playTone(780, 'sine', 0.16, 0.08);
+          }
+        }
+
+        /* ==================== 10. GARNISH ==================== */
+        function enterGarnish() {
+          setPhase('garnish');
+          S.garnish = 'none';
+          if (S.trouble && S.trouble.id === 'freestyle') {
+            E.garnishBadge.textContent = '自由裝飾：隨你配搭！';
+          } else {
+            var req = GARNISH_MAP[S.cocktail.garnish];
+            E.garnishBadge.textContent = '點單裝飾：' + (req ? req.name : '無裝飾');
+          }
+          updateGarnishTrayUI();
+          renderFinishedGlass();
+        }
+
+        function renderFinishedGlass() {
+          var gt = S.cocktail.glass;
+          var mix = blendLiquidColor(S.poured);
+          var col = mix.empty ? '#d99a52' : mix.main;
+          var body = '', salt = '';
+          if (gt === 'highball') {
+            body = '<rect x="52" y="18" width="46" height="92" rx="4" fill="rgba(255,255,255,0.12)" stroke="#e6dcc8" stroke-width="2.2"/><rect x="55" y="36" width="40" height="71" rx="2" fill="' + col + '" opacity="0.9"/>';
+            if (S.garnish === 'salt_rim') salt = '<line x1="52" y1="18" x2="98" y2="18" stroke="#fff" stroke-width="4.5" stroke-dasharray="2 3"/>';
+          } else if (gt === 'rocks') {
+            body = '<rect x="44" y="46" width="62" height="62" rx="6" fill="rgba(255,255,255,0.12)" stroke="#e6dcc8" stroke-width="2.2"/><rect x="47" y="62" width="56" height="43" rx="3" fill="' + col + '" opacity="0.9"/>';
+            if (S.garnish === 'salt_rim') salt = '<line x1="44" y1="46" x2="106" y2="46" stroke="#fff" stroke-width="4.5" stroke-dasharray="2 3"/>';
+          } else if (gt === 'martini') {
+            body = '<path d="M32 24 H118 L75 72 Z" fill="rgba(255,255,255,0.12)" stroke="#e6dcc8" stroke-width="2.2"/><path d="M41 33 H109 L75 68 Z" fill="' + col + '" opacity="0.9"/><line x1="75" y1="72" x2="75" y2="112" stroke="#e6dcc8" stroke-width="2.8"/><line x1="56" y1="112" x2="94" y2="112" stroke="#e6dcc8" stroke-width="3.2" stroke-linecap="round"/>';
+            if (S.garnish === 'salt_rim') salt = '<line x1="32" y1="24" x2="118" y2="24" stroke="#fff" stroke-width="4.5" stroke-dasharray="2 3"/>';
+          } else {
+            body = '<path d="M36 32 H114 Q112 70 75 72 Q38 70 36 32 Z" fill="rgba(255,255,255,0.12)" stroke="#e6dcc8" stroke-width="2.2"/><path d="M41 39 H109 Q107 66 75 68 Q43 66 41 39 Z" fill="' + col + '" opacity="0.9"/><line x1="75" y1="72" x2="75" y2="112" stroke="#e6dcc8" stroke-width="2.8"/><line x1="56" y1="112" x2="94" y2="112" stroke="#e6dcc8" stroke-width="3.2" stroke-linecap="round"/>';
+            if (S.garnish === 'salt_rim') salt = '<line x1="36" y1="32" x2="114" y2="32" stroke="#fff" stroke-width="4.5" stroke-dasharray="2 3"/>';
+          }
+
+          var gSvg = '';
+          if (S.garnish && S.garnish !== 'none' && S.garnish !== 'salt_rim') {
+            var gx = gt === 'highball' ? 80 : 88;
+            var gy = gt === 'highball' ? 2 : (gt === 'rocks' ? 26 : 8);
+            gSvg = '<g transform="translate(' + gx + ',' + gy + ')">' + GARNISH_MAP[S.garnish].svg.replace(/width="\d+" height="\d+"/, 'width="36" height="36"') + '</g>';
+          }
+          E.finishedWrap.innerHTML = '<svg viewBox="0 0 150 124" width="160" height="130">' + body + salt + gSvg + '</svg>';
+        }
+
+        /* ==================== 11. SHOP ==================== */
+        function renderShop() {
+          E.shopBalanceEl.textContent = '$' + S.tips;
+          E.shopContent.innerHTML = '';
+          ['shaker', 'mixingGlass', 'theme'].forEach(function (catKey) {
+            var cat = SHOP_CATALOG[catKey];
+            var sec = document.createElement('div');
+            sec.innerHTML = '<div class="shop-sec-title">' + cat.title + '</div>';
+            var grid = document.createElement('div');
+            grid.className = 'shop-grid';
+
+            cat.items.forEach(function (item) {
+              var owned = S.owned[catKey].indexOf(item.id) !== -1;
+              var eq = S.equipped[catKey] === item.id;
+              var card = document.createElement('div');
+              card.className = 'shop-item' + (eq ? ' equipped' : '');
+
+              var btn = document.createElement('button');
+              btn.className = 'shop-item-btn';
+              if (eq) {
+                btn.textContent = '使用中';
+                btn.classList.add('equipped');
+                btn.disabled = true;
+              } else if (owned) {
+                btn.textContent = '裝備';
+                btn.addEventListener('click', function () {
+                  ensureAudio();
+                  S.equipped[catKey] = item.id;
+                  applyTheme();
+                  if (S.phase === 'method') {
+                    S.cocktail.method === 'shake' ? drawShaker(0) : drawMixingGlass(0);
+                  }
+                  playTone(720, 'triangle', 0.1, 0.06);
+                  renderShop();
+                });
+              } else {
+                btn.textContent = '購買 $' + item.price;
+                if (S.tips >= item.price) {
+                  btn.classList.add('buy');
+                  btn.addEventListener('click', function () {
+                    ensureAudio();
+                    if (S.tips < item.price) return;
+                    S.tips -= item.price;
+                    S.owned[catKey].push(item.id);
+                    S.equipped[catKey] = item.id;
+                    applyTheme();
+                    updateHUD();
+                    if (S.phase === 'method') {
+                      S.cocktail.method === 'shake' ? drawShaker(0) : drawMixingGlass(0);
+                    }
+                    playTone(660, 'sine', 0.12, 0.08);
+                    setTimeout(function () { playTone(990, 'sine', 0.2, 0.08); }, 90);
+                    renderShop();
+                  });
+                } else {
+                  btn.classList.add('locked');
+                  btn.disabled = true;
+                }
+              }
+
+              card.innerHTML = '<div class="shop-swatch" style="background:' + item.swatch + '"></div><div style="font-size:11px;font-weight:800;">' + item.name + '</div>';
+              card.appendChild(btn);
+              grid.appendChild(card);
+            });
+            sec.appendChild(grid);
+            E.shopContent.appendChild(sec);
+          });
+        }
+
+        /* ==================== 12. EVENTS ==================== */
+        E.startBtn.addEventListener('click', function () {
+          ensureAudio();
+          S.started = true;
+          E.startOverlay.classList.add('hidden');
+          spawnGuest(false);
+        });
+
+        E.testTroubleBtn.addEventListener('click', function () {
+          ensureAudio();
+          if (!S.started) {
+            S.started = true;
+            E.startOverlay.classList.add('hidden');
+          }
+          spawnGuest(true);
+        });
+
+        E.muteBtn.addEventListener('click', function () {
+          muted = !muted;
+          E.muteBtn.textContent = muted ? '🔇' : '🔊';
+          if (muted) stopPourSound();
+        });
+
+        E.shopBtn.addEventListener('click', function () {
+          ensureAudio();
+          stopPour();
+          renderShop();
+          E.shopOverlay.classList.remove('hidden');
+        });
+        E.closeShopBtn.addEventListener('click', function () {
+          E.shopOverlay.classList.add('hidden');
+        });
+
+        E.hintBtn.addEventListener('click', function () {
+          E.rcName.textContent = S.cocktail.name;
+          showSpeech('提示：' + S.cocktail.hint, true, '選擇困難');
+          E.hintBtn.classList.add('hidden');
+        });
+
+        E.resetPourBtn.addEventListener('click', function () {
+          S.poured = {};
+          renderPourGlass();
+          renderRecipeRows();
+        });
+
+        E.toMethodBtn.addEventListener('click', function () {
+          ensureAudio();
+          if (getTotalMl() < 10) {
+            showSpeech('「空杯嚟嘅？倒啲酒落去先啦！」', false);
+            return;
+          }
+          stopPour();
+          enterMethod();
+        });
+
+        E.methodArea.addEventListener('pointerdown', function (e) {
+          ensureAudio();
+          S.lastPt = { x: e.clientX, y: e.clientY };
+          S.lastAng = null;
+        });
+        E.methodArea.addEventListener('pointermove', function (e) {
+          if (S.phase !== 'method' || !S.lastPt) return;
+          if (getActiveMethod() === 'shake') {
+            var dy = Math.abs(e.clientY - S.lastPt.y);
+            if (dy > 4) {
+              S.methodPct = Math.min(100, S.methodPct + dy * 0.25);
+              drawShaker(Math.max(-14, Math.min(14, (e.clientY - S.lastPt.y) * 0.7)));
+              if (Math.random() < 0.25) playTone(1500 + Math.random() * 400, 'triangle', 0.05, 0.05, 900);
+              S.lastPt = { x: e.clientX, y: e.clientY };
+              updateMethodUI();
+            }
+          } else {
+            var rect = E.methodArea.getBoundingClientRect();
+            var ang = Math.atan2(e.clientY - (rect.top + rect.height / 2), e.clientX - (rect.left + rect.width / 2));
+            if (S.lastAng !== null) {
+              var d = Math.abs(ang - S.lastAng);
+              if (d > 0.05 && d < 2.2) {
+                S.methodPct = Math.min(100, S.methodPct + d * 9.5);
+                drawMixingGlass(ang * 180 / Math.PI);
+                if (Math.random() < 0.16) playTone(1750, 'triangle', 0.04, 0.04, 1100);
+                updateMethodUI();
+              }
+            }
+            S.lastAng = ang;
+          }
+        });
+        window.addEventListener('pointerup', function () {
+          S.lastPt = null;
+          S.lastAng = null;
+        });
+
+        E.toGarnishBtn.addEventListener('click', function () {
+          ensureAudio();
+          playTone(1100, 'triangle', 0.08, 0.06);
+          enterGarnish();
+        });
+
+        if (E.freestyleMethodPick) {
+          E.freestyleMethodPick.querySelectorAll('button[data-fmethod]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              if (!S.trouble || S.trouble.id !== 'freestyle') return;
+              ensureAudio();
+              S.chosenMethod = b.dataset.fmethod;
+              S.methodPct = 0;
+              E.methodFill.style.width = '0%';
+              E.toGarnishBtn.classList.add('hidden');
+              updateFreestyleMethodButtons();
+              if (S.chosenMethod === 'shake') {
+                E.methodTitle.textContent = '雪克杯搖盪 (Shake)';
+                E.methodHint.textContent = '用手指上下拖曳搖動 0%';
+                drawShaker(0);
+              } else {
+                E.methodTitle.textContent = S.chosenMethod === 'stir' ? '攪拌杯攪拌 (Stir)' : '直調攪拌 (Build)';
+                E.methodHint.textContent = '用手指畫圈轉動 0%';
+                drawMixingGlass(0);
+              }
+            });
+          });
+        }
+
+        function evaluateFreestyle() {
+          var fp = S.freestylePrompt || FREESTYLE_PROMPTS[0];
+          var total = getTotalMl();
+          var spiritMl = 0, spiritKinds = 0;
+          var citrusMl = 0, sweetMl = 0, carbMl = 0, modMl = 0;
+          var cranMl = Math.round(S.poured.cranberry || 0);
+          var cointreauMl = Math.round(S.poured.cointreau || 0);
+          var method = getActiveMethod();
+
+          BASE_SPIRITS.forEach(function (id) {
+            var v = Math.round(S.poured[id] || 0);
+            if (v > 0) { spiritMl += v; spiritKinds++; }
+          });
+          CITRUS.forEach(function (id) { citrusMl += Math.round(S.poured[id] || 0); });
+          sweetMl = Math.round(S.poured.syrup || 0) + Math.round(cointreauMl * 0.5);
+          CARBONATED.forEach(function (id) { carbMl += Math.round(S.poured[id] || 0); });
+          MODIFIERS.forEach(function (id) { modMl += Math.round(S.poured[id] || 0); });
+
+          var score = 50;
+          var notes = [];
+
+          // 1. Base spirit presence & amount
+          if (spiritMl === 0) {
+            score -= 30;
+            notes.push('一滴酒都冇，呢杯係果汁唔係雞尾酒！');
+          } else if (spiritMl >= 30 && spiritMl <= 80) {
+            score += 18;
+          } else if (spiritMl > 100) {
+            score -= 18;
+            notes.push('烈酒重手到飲完會即刻斷片！');
+          } else {
+            score += 6;
+          }
+          if (spiritKinds > 3) {
+            score -= 15;
+            notes.push('溝埋太多款基酒，味道太亂喇。');
+          }
+
+          // 2. Acid-sweet balance
+          if (citrusMl > 0 || sweetMl > 0) {
+            var diff = Math.abs(citrusMl - sweetMl);
+            if (diff <= 15) score += 12;
+            else if (citrusMl > sweetMl + 20) { score -= 12; notes.push('偏酸得滯，牙都軟！'); }
+            else if (sweetMl > citrusMl + 20) { score -= 12; notes.push('太甜喇，似糖水多啲。'); }
+          }
+
+          // 3. Flavor style match
+          if (fp.id === 'sparkling') {
+            if (carbMl >= 40) score += 14;
+            else { score -= 14; notes.push('話明要有氣泡感，點會冇蘇打／湯力／薑汁？'); }
+            if (citrusMl >= 10) score += 6;
+          } else if (fp.id === 'bitter') {
+            if (modMl >= 15) score += 14;
+            else { score -= 12; notes.push('唔夠苦艾／金巴利嗰陣成熟微苦味。'); }
+            if (citrusMl > 10 || carbMl > 10) { score -= 14; notes.push('我要大人味，唔要酸唔要氣泡呀！'); }
+          } else if (fp.id === 'fruity') {
+            if (cranMl >= 15 || cointreauMl >= 10) score += 12;
+            else { score -= 10; notes.push('果香唔夠突出，試吓加啲蔓越莓或君度啦。'); }
+            if (citrusMl >= 10 && sweetMl >= 8) score += 8;
+          } else {
+            if (spiritKinds >= 1 && spiritKinds <= 2 && (modMl >= 10 || (citrusMl >= 10 && sweetMl >= 8))) score += 15;
+          }
+
+          // 4. Technique appropriateness (NEVER shake carbonated mixers!)
+          var shookFizz = (method === 'shake' && carbMl > 0);
+          if (shookFizz) {
+            score -= 22;
+            notes.unshift('喂呀！有氣泡水都拎去 Shake？一開雪克杯噴到成身都係呀！！');
+          } else if (fp.id === 'bitter' && method === 'stir') {
+            score += 8;
+          } else if (fp.id === 'fruity' && method === 'shake') {
+            score += 8;
+          } else if (fp.id === 'sparkling' && method === 'build') {
+            score += 8;
+          }
+
+          // 5. Total volume
+          if (total >= 45 && total <= 170) score += 6;
+          else if (total < 30 || total > 210) { score -= 10; notes.push('總份量有啲離譜喎。'); }
+
+          score = Math.max(0, Math.min(100, Math.round(score)));
+          var grade = score >= 82 ? 'S' : (score >= 58 ? 'B' : 'C');
+          var tip = score >= 82 ? 220 : (score >= 58 ? 90 : 0);
+          var msg = '';
+          if (notes.length > 0 && (shookFizz || score < 82)) {
+            msg = '「' + notes[0] + '」';
+          } else if (score >= 82) {
+            msg = '「嘩！呢杯無菜單特調真係有驚喜，正過餐牌嗰啲！」';
+          } else if (score >= 58) {
+            msg = '「飲落幾順口，不過仲可以再平衡少少。」';
+          } else {
+            msg = '「師傅你自由發揮得太離地喇，呢杯唔掂喎！」';
+          }
+          return { score: score, grade: grade, tip: tip, msg: msg, shookFizz: shookFizz };
+        }
+
+        E.serveBtn.addEventListener('click', function () {
+          ensureAudio();
+          if (S.trouble && S.trouble.id === 'freestyle') {
+            var ev = evaluateFreestyle();
+            E.resultGrade.classList.remove('easter', 'splash');
+            E.resultEaster.classList.add('hidden');
+            if (ev.grade === 'S') {
+              renderGuest('happy');
+              S.rage = Math.max(0, S.rage - 15);
+              playTone(660, 'sine', 0.16, 0.08);
+              setTimeout(function () { playTone(990, 'sine', 0.22, 0.08); }, 100);
+            } else if (ev.grade === 'B') {
+              renderGuest('normal');
+              playTone(440, 'triangle', 0.18, 0.07);
+            } else {
+              renderGuest(ev.shookFizz ? 'soaked' : 'shocked');
+              S.rage = Math.min(100, S.rage + 12);
+              playTone(130, 'sawtooth', 0.3, 0.1, 88);
+            }
+            S.tips += ev.tip;
+            updateHUD();
+            showSpeech(ev.msg, true, '特調挑戰客');
+            E.resultGrade.textContent = ev.grade;
+            E.resultEaster.textContent = '合理度 ' + ev.score + '/100';
+            E.resultEaster.classList.remove('hidden');
+            E.resultTip.textContent = '小費 +$' + ev.tip;
+            E.resultTip.classList.toggle('zero', ev.tip === 0);
+            E.resultSub.textContent = ev.grade === 'S'
+              ? '無菜單特調大成功！'
+              : (ev.grade === 'B' ? '味道尚可，再執吓比例會更正！' : '今次自由發揮失手咗少少……');
+            setPhase('result');
+            return;
+          }
+          var c = S.cocktail;
+          var needIds = c.recipe.map(function (r) { return r.id; });
+          var extraWrong = Object.keys(S.poured).some(function (id) {
+            return needIds.indexOf(id) === -1 && S.poured[id] > 3;
+          });
+          var okCount = 0, major = extraWrong;
+          var isDrunk = S.trouble && S.trouble.id === 'drunk';
+          var isPicky = S.trouble && S.trouble.id === 'picky';
+          var drunkEaster = false, pickyEaster = false;
+
+          c.recipe.forEach(function (r) {
+            var act = Math.round(S.poured[r.id] || 0);
+            var diff = Math.abs(act - r.ml);
+            if (diff <= 6) okCount++;
+            if (diff > 22) major = true;
+            if (isDrunk && BASE_SPIRITS.indexOf(r.id) !== -1 && (act >= r.ml * 1.3 || act >= r.ml + 20)) drunkEaster = true;
+            if (isPicky && BASE_SPIRITS.indexOf(r.id) !== -1 && act > 0 && act <= r.ml + 3) pickyEaster = true;
+          });
+
+          var targetSour = 0, targetSweet = 0;
+          c.recipe.forEach(function (r) {
+            if (r.id === 'lemon' || r.id === 'lime') targetSour += r.ml;
+            if (r.id === 'syrup') targetSweet += r.ml;
+          });
+          var actualSour = Math.round((S.poured.lemon || 0) + (S.poured.lime || 0));
+          var actualSweet = Math.round(S.poured.syrup || 0);
+          var tooSour = (actualSour - targetSour) >= 10;
+          var tooSweet = (actualSweet - targetSweet) >= 10;
+
+          var gOk = S.garnish === c.garnish;
+          var grade = 'S', tip = 0, msg = '';
+          E.resultGrade.classList.remove('easter', 'splash');
+          E.resultEaster.classList.add('hidden');
+
+          if (pickyEaster) {
+            grade = '🥚'; tip = 250;
+            msg = PICKY_EASTER[Math.floor(Math.random() * PICKY_EASTER.length)];
+            renderGuest('easter');
+            S.rage = Math.max(0, S.rage - 30);
+            E.resultGrade.classList.add('easter');
+            E.resultEaster.textContent = '彩蛋：原來原味先係王道！';
+            E.resultEaster.classList.remove('hidden');
+            playTone(587, 'sine', 0.14, 0.08);
+            setTimeout(function () { playTone(880, 'sine', 0.18, 0.09); }, 110);
+          } else if (drunkEaster) {
+            grade = '🥚'; tip = 200;
+            msg = DRUNK_EASTER[Math.floor(Math.random() * DRUNK_EASTER.length)];
+            renderGuest('easter');
+            S.rage = Math.max(0, S.rage - 25);
+            E.resultGrade.classList.add('easter');
+            E.resultEaster.textContent = '彩蛋：醉翁之意！';
+            E.resultEaster.classList.remove('hidden');
+            playTone(523, 'sine', 0.14, 0.08);
+            setTimeout(function () { playTone(1046, 'sine', 0.24, 0.09); }, 110);
+          } else if (tooSour && tooSweet) {
+            grade = (major || okCount === 0) ? 'C' : 'B';
+            tip = grade === 'C' ? 0 : 30;
+            msg = SOUR_AND_SWEET_QUOTES[Math.floor(Math.random() * SOUR_AND_SWEET_QUOTES.length)];
+            renderGuest('shocked');
+            S.rage = Math.min(100, S.rage + 10);
+            playTone(150, 'sawtooth', 0.26, 0.09, 95);
+          } else if (tooSour) {
+            grade = (major || okCount === 0) ? 'C' : 'B';
+            tip = grade === 'C' ? 0 : 35;
+            msg = TOO_SOUR_QUOTES[Math.floor(Math.random() * TOO_SOUR_QUOTES.length)];
+            renderGuest('shocked');
+            S.rage = Math.min(100, S.rage + 8);
+            playTone(210, 'triangle', 0.24, 0.08, 130);
+          } else if (tooSweet) {
+            grade = (major || okCount === 0) ? 'C' : 'B';
+            tip = grade === 'C' ? 0 : 35;
+            msg = TOO_SWEET_QUOTES[Math.floor(Math.random() * TOO_SWEET_QUOTES.length)];
+            renderGuest('shocked');
+            S.rage = Math.min(100, S.rage + 8);
+            playTone(190, 'triangle', 0.24, 0.08, 120);
+          } else if (!major && okCount === c.recipe.length && gOk) {
+            grade = 'S'; tip = S.trouble ? 180 : 120;
+            msg = '「嘩！黃金比例，好好飲！」';
+            renderGuest('happy');
+            S.rage = Math.max(0, S.rage - 10);
+            playTone(660, 'sine', 0.16, 0.08);
+            setTimeout(function () { playTone(990, 'sine', 0.22, 0.08); }, 100);
+          } else if (major || okCount === 0) {
+            grade = 'C'; tip = 0;
+            msg = MAJOR_ROASTS[Math.floor(Math.random() * MAJOR_ROASTS.length)];
+            renderGuest('shocked');
+            S.rage = Math.min(100, S.rage + 12);
+            playTone(130, 'sawtooth', 0.3, 0.1, 88);
+          } else {
+            grade = 'B'; tip = 45;
+            msg = MINOR_ROASTS[Math.floor(Math.random() * MINOR_ROASTS.length)];
+            renderGuest('normal');
+            playTone(440, 'triangle', 0.18, 0.07);
+          }
+
+          S.tips += tip;
+          updateHUD();
+          var anyEaster = drunkEaster || pickyEaster;
+          showSpeech(msg, !!S.trouble, anyEaster ? '隱藏彩蛋' : (S.trouble ? S.trouble.label : ''));
+          E.resultGrade.textContent = grade;
+          E.resultTip.textContent = '小費 +$' + tip;
+          E.resultTip.classList.toggle('zero', tip === 0);
+          E.resultSub.textContent = anyEaster
+            ? '隱藏彩蛋達成！額外小費到手！'
+            : (grade === 'S' ? '客人非常滿意！' : (grade === 'B' ? '味道差少少，下次更準確！' : '客人似乎被這杯嚇到了……'));
+          setPhase('result');
+        });
+
+        E.burstBtn.addEventListener('click', function () {
+          ensureAudio();
+          var mix = blendLiquidColor(S.poured);
+          var col = mix.empty ? '#e04a3d' : mix.main;
+          var acc = mix.empty ? '#f58b4e' : mix.light;
+          E.splashFx.innerHTML =
+            '<svg viewBox="0 0 320 160" width="300" height="150">' +
+            '<path d="M70 110 Q110 15 160 62 Q200 10 250 102 Q195 130 150 118 Q105 150 70 110 Z" fill="' + col + '" opacity="0.92"/>' +
+            '<circle cx="56" cy="60" r="9" fill="' + acc + '"/>' +
+            '<circle cx="268" cy="52" r="10" fill="' + col + '"/>' +
+            '<text x="160" y="88" text-anchor="middle" fill="#fff" font-size="28" font-weight="900" stroke="#420c08" stroke-width="2">嘩啦！！</text>' +
+            '</svg>';
+          playTone(175, 'sawtooth', 0.45, 0.14, 60);
+          playTone(92, 'triangle', 0.6, 0.15, 45);
+          E.app.classList.remove('shake-screen');
+          void E.app.offsetWidth;
+          E.app.classList.add('shake-screen');
+          E.splashFx.classList.remove('hidden');
+          renderGuest('soaked');
+          E.replyBar.classList.add('hidden');
+          showSpeech('「嘩啊啊！！你真係潑我酒？！」', true, '落湯雞');
+          S.rage = 0;
+          updateHUD();
+
+          setTimeout(function () {
+            E.splashFx.classList.add('hidden');
+            showSpeech('「唔飲就躝啦！下位客人！」', true, '爆氣');
+            E.resultGrade.textContent = '🔥';
+            E.resultGrade.classList.remove('easter');
+            E.resultGrade.classList.add('splash');
+            E.resultEaster.classList.add('hidden');
+            E.resultTip.textContent = '小費 +$0';
+            E.resultTip.classList.add('zero');
+            E.resultSub.textContent = '已將調酒潑向客人，怒氣清零！';
+            setPhase('result');
+          }, 760);
+        });
+
+        E.nextGuestBtn.addEventListener('click', function () {
+          spawnGuest(false);
+        });
+
+        /* ==================== 13. BOOT ==================== */
+        applyTheme();
+        buildBottleShelf();
+        buildGarnishTray();
+        updateHUD();
+      } catch (err) {
+        console.error('深夜吧台啟動失敗：', err);
+      }
+    });
+  </script>
+</body>
+</html>
